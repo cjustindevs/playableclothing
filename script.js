@@ -1,572 +1,486 @@
-diff --git a/script.js b/script.js
-index a1e20f82428308e9b2778bb56c1ca840d0d2d5fd..d207b0370cec3e2ed47ee6b51192011254cda4ac 100644
---- a/script.js
-+++ b/script.js
-@@ -1,38 +1,28 @@
--function login() {
--    const username = document.getElementById("username").value.trim();
--    const password = document.getElementById("password").value.trim();
--    const error = document.getElementById("login-error");
--
--    if (username === "admin" && password === "1234") {
--        document.getElementById("login-page").style.display = "none";
--        document.getElementById("main-content").style.display = "block";
--        renderFilteredCategory('all');
--    } else {
--        error.textContent = "Invalid username or password.";
--    }
--}
-+const LOGIN_USERNAME = "admin";
-+const LOGIN_PASSWORD = "1234";
-+const AUTH_STORAGE_KEY = "isLoggedIn";
- 
- const productData = [
-     {
-         title: "Featured Products", products: [
-             { name: "PLAYABLE Jacket 5", price: 150, img: "images/j7-removebg-preview.png", label: "New Release!" },
-             { name: "PLAYABLE Jacket 6", price: 129, img: "images/j9-removebg-preview.png", label: "New Release!" },
-             { name: "PLAYABLE Jacket 7", price: 129, img: "images/j6-removebg-preview.png", label: "New Release!" },
-             { name: "PLAYABLE Jacket 8", price: 129, img: "images/j5-removebg-preview.png", label: "New Release!" }
-         ]
-     },
-     {
-         title: "PLAYABLE Caps",
-         products: [
-             ["cap6", 150], ["cap1", 129], ["cap2", 129], ["cap3", 129],
-             ["cap4", 129], ["cap5", 129], ["cap7", 129], ["cap8.1", 129]
-         ].map(([img, price], i) => ({
-             name: `PLAYABLE Cap V${i + 1}`, price, img: `images/${img}-removebg-preview.png`
-         }))
-     },
-     {
-         title: "PLAYABLE Shirts",
-         products: [
-             "shirt1.1", "1.1", "2.2", "3.3", "shirt3", "4.4", "5.5", "5", "7.7", "1.1.1", "2.2.2", "3.3.3"
-         ].map((img, i) => ({
-             name: `PLAYABLE Shirt ${i + 1}`,
-@@ -55,242 +45,438 @@ const productData = [
-         products: [10, 11, 3, 4, 5, 12, 13, 14].map((img, i) => ({
-             name: `PLAYABLE Denim V${i + 1}`,
-             price: i === 0 ? 150 : 129,
-             img: `images/p${img}-removebg-preview.png`
-         }))
-     },
-     {
-         title: "KILLWINNER Shoes",
-         products: [1, 2, 3, 4, 9, 10, 7, 8].map((img, i) => ({
-             name: `KILLWINNER Shoe V${i + 1}`,
-             price: i === 0 ? 150 : 129,
-             img: `images/s${img}-removebg-preview.png`
-         }))
-     },
-     {
-         title: "UNKNWN Accessories",
-         products: [1, 2, 3, 4, 15, 14, 9, 8].map((img, i) => ({
-             name: `UNKNWN Accessories ${i + 1}`,
-             price: i === 0 ? 150 : 129,
-             img: `images/r${img}-removebg-preview.png`
-         }))
-     }
- ];
- 
- let cart = JSON.parse(localStorage.getItem("cart")) || [];
-+let currentCategory = "all";
-+let currentSearch = "";
-+let currentSort = "default";
-+
-+function login() {
-+    const username = document.getElementById("username").value.trim();
-+    const password = document.getElementById("password").value.trim();
-+    const error = document.getElementById("login-error");
-+
-+    if (username === LOGIN_USERNAME && password === LOGIN_PASSWORD) {
-+        localStorage.setItem(AUTH_STORAGE_KEY, "true");
-+        setAuthenticatedView(true);
-+        error.textContent = "";
-+        applyFiltersAndRender();
-+        showNotification("Welcome back!");
-+    } else {
-+        error.textContent = "Invalid username or password.";
-+    }
-+}
-+
-+function logout() {
-+    localStorage.removeItem(AUTH_STORAGE_KEY);
-+    setAuthenticatedView(false);
-+    document.getElementById("password").value = "";
-+    showNotification("Logged out successfully.");
-+}
-+
-+function setAuthenticatedView(isLoggedIn) {
-+    document.getElementById("login-page").style.display = isLoggedIn ? "none" : "block";
-+    document.getElementById("main-content").style.display = isLoggedIn ? "block" : "none";
-+}
-+
-+function getProductDescription(productName) {
-+    const lower = productName.toLowerCase();
-+    if (lower.includes("jacket")) {
-+        return "This jacket offers unmatched warmth, premium insulation, and timeless street-style appeal. It is crafted for all-weather comfort and durability with a sleek modern cut from our latest PLAYABLE collection.";
-+    }
-+    if (lower.includes("cap")) {
-+        return "This cap completes your outfit with bold urban flair, breathable fabric, and adjustable fit, making it perfect for casual and active wear from our latest PLAYABLE collection.";
-+    }
-+    if (lower.includes("shirt")) {
-+        return "This shirt blends high-quality cotton with expressive prints, offering day-long comfort and bold personality for those who dare to stand out from our latest PLAYABLE collection.";
-+    }
-+    if (lower.includes("denim") || lower.includes("pant")) {
-+        return "This pair of pants merges rugged function with street-ready styling, providing both stretch mobility and durable construction from our latest PLAYABLE collection.";
-+    }
-+    if (lower.includes("shoe")) {
-+        return "This pair of shoes delivers next-level cushioning, standout sole traction, and a minimalist silhouette ideal for urban exploration or downtime from our latest PLAYABLE collection.";
-+    }
-+    if (lower.includes("accessories")) {
-+        return "This accessory adds detail-driven style and functional edge, designed to complement and elevate your outfit from our latest PLAYABLE collection.";
-+    }
-+    return "This product is crafted with signature PLAYABLE quality, blending statement design and reliable performance from our latest collection.";
-+}
-+
-+function initializeProductMetadata() {
-+    productData.forEach(section => {
-+        section.products.forEach(product => {
-+            if (!product.description) {
-+                product.description = getProductDescription(product.name);
-+            }
-+        });
-+    });
-+}
-+
-+function getVisibleSections() {
-+    const sections = currentCategory === "all"
-+        ? productData
-+        : productData.filter(section => section.title === currentCategory);
-+
-+    const query = currentSearch.toLowerCase();
-+
-+    return sections.map(section => {
-+        const filtered = section.products
-+            .filter(product => product.name.toLowerCase().includes(query))
-+            .sort((a, b) => {
-+                if (currentSort === "price-asc") {
-+                    return a.price - b.price;
-+                }
-+                if (currentSort === "price-desc") {
-+                    return b.price - a.price;
-+                }
-+                if (currentSort === "name-asc") {
-+                    return a.name.localeCompare(b.name);
-+                }
-+                return 0;
-+            });
-+
-+        return {
-+            title: section.title,
-+            products: filtered
-+        };
-+    }).filter(section => section.products.length > 0);
-+}
-+
-+function createProductCard(product) {
-+    const card = document.createElement("div");
-+    card.className = "col4";
-+
-+    const image = document.createElement("img");
-+    image.src = product.img;
-+    image.alt = product.name;
-+    image.style.cursor = "pointer";
-+    image.addEventListener("click", () => openModal(product));
-+
-+    const title = document.createElement("h4");
-+    title.className = "label";
-+    title.textContent = product.name;
-+
-+    const price = document.createElement("p");
-+    price.textContent = `$${product.price.toFixed(2)}`;
-+
-+    const button = document.createElement("a");
-+    button.href = "#";
-+    button.className = "btn";
-+    button.textContent = "Add to Cart";
-+    button.addEventListener("click", (event) => {
-+        event.preventDefault();
-+        addToCart(product);
-+    });
-+
-+    card.appendChild(image);
-+    card.appendChild(title);
-+
-+    if (product.label) {
-+        const label = document.createElement("h5");
-+        label.textContent = product.label;
-+        card.appendChild(label);
-+    }
-+
-+    card.appendChild(price);
-+    card.appendChild(button);
-+
-+    return card;
-+}
- 
- function renderProductsSection(section) {
--    const container = document.createElement('div');
--    container.classList.add('product-category');
-+    const container = document.createElement("div");
-+    container.classList.add("product-category");
- 
--    const title = document.createElement('h2');
--    title.className = 'title';
-+    const title = document.createElement("h2");
-+    title.className = "title";
-     title.textContent = section.title;
- 
--    const row = document.createElement('div');
--    row.className = 'row';
-+    const row = document.createElement("div");
-+    row.className = "row";
- 
-     section.products.forEach(product => {
--        if (!product.description) {
--            product.description = `This ${product.name.toLowerCase().includes('jacket') ? 'jacket offers unmatched warmth, premium insulation, and timeless street-style appeal. It is crafted for all-weather comfort and durability with a sleek modern cut' :
--                product.name.toLowerCase().includes('cap') ? 'cap completes your outfit with bold urban flair, breathable fabric, and adjustable fit, making it perfect for casual and active wear' :
--                    product.name.toLowerCase().includes('shirt') ? 'shirt blends high-quality cotton with expressive prints, offering day-long comfort and bold personality for those who dare to stand out' :
--                        product.name.toLowerCase().includes('pant') ? 'pair of pants merges rugged function with street-ready styling, providing both stretch mobility and durable construction' :
--                            product.name.toLowerCase().includes('shoe') ? 'pair of shoes delivers next-level cushioning, standout sole traction, and a minimalist silhouette ideal for urban exploration or downtime' :
--                                product.name.toLowerCase().includes('accessories') ? 'accessory adds detail-driven style and functional edge, designed to complement and elevate your outfit' :
--                                    'product is crafted with signature PLAYABLE quality, blending statement design and reliable performance'
--                } from our latest PLAYABLE collection.`;
--        }
--
--        const card = document.createElement('div');
--        card.className = 'col4';
--        card.innerHTML = `
--            <img src="${product.img}" alt="${product.name}" style="cursor:pointer;" onclick='openModal(${JSON.stringify(product)})' />
--            <h4 class="label">${product.name}</h4>
--            ${product.label ? `<h5>${product.label}</h5>` : ""}
--            <p>$${product.price.toFixed(2)}</p>
--            <a href="#" class="btn" onclick='event.preventDefault(); addToCart(${JSON.stringify(product)})'>Add to Cart</a>
--        `;
--        row.appendChild(card);
-+        row.appendChild(createProductCard(product));
-     });
- 
-     container.appendChild(title);
-     container.appendChild(row);
-+
-     return container;
- }
- 
--
- function openModal(product) {
-     document.getElementById("modal-img").src = product.img;
-     document.getElementById("modal-title").textContent = product.name;
-     document.getElementById("modal-price").textContent = `$${product.price.toFixed(2)}`;
-     document.getElementById("modal-description").textContent = product.description || "No description provided.";
-     document.getElementById("product-modal").style.display = "flex";
- 
-     const addBtn = document.getElementById("modal-add-btn");
-     addBtn.onclick = function () {
-         addToCart(product);
-         closeModal();
-     };
- }
- 
--
--
- function closeModal() {
-     document.getElementById("product-modal").style.display = "none";
- }
- 
- function addToCart(product) {
-     const index = cart.findIndex(item => item.name === product.name);
-     if (index >= 0) {
-         cart[index].qty += 1;
-     } else {
-         cart.push({ ...product, qty: 1 });
-     }
-     saveCart();
-     updateCartUI();
-     showNotification("Item added to cart!");
- }
- 
--
- function removeFromCart(name) {
-     cart = cart.filter(item => item.name !== name);
-     saveCart();
-     updateCartUI();
- }
- 
- function updateQty(name, qty) {
-     const item = cart.find(i => i.name === name);
-     if (item) {
--        item.qty = parseInt(qty) || 1;
-+        const parsedQty = Number.parseInt(qty, 10);
-+        item.qty = Number.isFinite(parsedQty) && parsedQty > 0 ? parsedQty : 1;
-         saveCart();
-         updateCartUI();
-     }
- }
- 
-+function clearCart() {
-+    cart = [];
-+    saveCart();
-+    updateCartUI();
-+    showNotification("Cart cleared.");
-+}
-+
- function saveCart() {
-     localStorage.setItem("cart", JSON.stringify(cart));
- }
- 
- function updateCartUI() {
-     const cartContainer = document.getElementById("cart-items");
-     const totalEl = document.getElementById("cart-total");
-     cartContainer.innerHTML = "";
- 
-+    if (cart.length === 0) {
-+        cartContainer.innerHTML = '<p class="empty-state">Your cart is empty. Add items to continue.</p>';
-+        totalEl.textContent = "0.00";
-+        return;
-+    }
-+
-     let total = 0;
-     cart.forEach(item => {
-         total += item.qty * item.price;
-+
-         const div = document.createElement("div");
-         div.className = "cart-item";
--        div.innerHTML = `
--                    <span>${item.name}</span>
--                    <div>
--                        <input type="number" value="${item.qty}" min="1" onchange="updateQty('${item.name}', this.value)" />
--                        <span>$${(item.price * item.qty).toFixed(2)}</span>
--                        <button class="remove-btn" onclick="removeFromCart('${item.name}')">Remove</button>
--                    </div>
--                `;
-+
-+        const nameSpan = document.createElement("span");
-+        nameSpan.textContent = item.name;
-+
-+        const controls = document.createElement("div");
-+
-+        const qtyInput = document.createElement("input");
-+        qtyInput.type = "number";
-+        qtyInput.min = "1";
-+        qtyInput.value = item.qty;
-+        qtyInput.addEventListener("change", () => updateQty(item.name, qtyInput.value));
-+
-+        const subtotal = document.createElement("span");
-+        subtotal.textContent = `$${(item.price * item.qty).toFixed(2)}`;
-+
-+        const removeButton = document.createElement("button");
-+        removeButton.className = "remove-btn";
-+        removeButton.textContent = "Remove";
-+        removeButton.addEventListener("click", () => removeFromCart(item.name));
-+
-+        controls.appendChild(qtyInput);
-+        controls.appendChild(subtotal);
-+        controls.appendChild(removeButton);
-+
-+        div.appendChild(nameSpan);
-+        div.appendChild(controls);
-         cartContainer.appendChild(div);
-     });
- 
-     totalEl.textContent = total.toFixed(2);
- }
- 
- function scrollToCart() {
-     document.getElementById("checkout").scrollIntoView({ behavior: "smooth" });
- }
- 
- function checkout() {
-     if (cart.length === 0) {
-         showNotification("Your cart is empty.");
-         return;
-     }
--    cart.length = 0;
-+
-+    cart = [];
-     saveCart();
-     updateCartUI();
-     showNotification("Checkout successful! Thank you for your purchase.");
- }
- 
- function showNotification(message) {
-     const notification = document.getElementById("cart-notification");
-     notification.textContent = message;
-     notification.style.display = "block";
-+
-     setTimeout(() => {
-         notification.style.display = "none";
-         notification.textContent = "Item added to cart!";
-     }, 2000);
- }
- 
- function createExclusiveProduct() {
-     const container = document.createElement("div");
-     container.className = "exclusive-container";
-     container.innerHTML = `
--                <div class="exclusive-image">
--                    <img src="images/hhe-removebg-preview.png" alt="Playable Puffer Hoodie">
--                </div>
--                <div class="exclusive-text">
--                    <h1>PLAYABLE EXCLUSIVE</h1>
--                    <h4>Limited Stocks!</h4>
--                    <h3>PLAYABLE Puffer Jacket</h3>
--                    <p>Stay warm and stylish with this puffer hoodie, designed with a thick, insulated build to keep you cozy during colder days. Featuring a comfortable hood and a sleek, modern fit, it's perfect for both outdoor adventures and casual streetwear looks.</p>
--                    <h3><b>$499.00</b></h3>
--                    <a href="#" class="btn" onclick="event.preventDefault(); addToCart({
--                        name: 'PLAYABLE Puffer Jacket',
--                        price: 499,
--                        img: 'images/hhe-removebg-preview.png'
--                    })">Add to Cart</a>
--                </div>`;
-+        <div class="exclusive-image">
-+            <img src="images/hhe-removebg-preview.png" alt="Playable Puffer Hoodie">
-+        </div>
-+        <div class="exclusive-text">
-+            <h1>PLAYABLE EXCLUSIVE</h1>
-+            <h4>Limited Stocks!</h4>
-+            <h3>PLAYABLE Puffer Jacket</h3>
-+            <p>Stay warm and stylish with this puffer hoodie, designed with a thick, insulated build to keep you cozy during colder days. Featuring a comfortable hood and a sleek, modern fit, it's perfect for both outdoor adventures and casual streetwear looks.</p>
-+            <h3><b>$499.00</b></h3>
-+            <a href="#" class="btn" id="exclusive-add-btn">Add to Cart</a>
-+        </div>`;
-+
-+    const exclusiveButton = container.querySelector("#exclusive-add-btn");
-+    exclusiveButton.addEventListener("click", (event) => {
-+        event.preventDefault();
-+        addToCart({
-+            name: "PLAYABLE Puffer Jacket",
-+            price: 499,
-+            img: "images/hhe-removebg-preview.png",
-+            description: getProductDescription("PLAYABLE Puffer Jacket")
-+        });
-+    });
-+
-     return container;
- }
- 
--function renderFilteredCategory(category) {
-+function showNoResultsState() {
-+    const productSections = document.getElementById("product-sections");
-+    const noResults = document.createElement("div");
-+    noResults.className = "empty-state no-results";
-+    noResults.textContent = "No matching products found. Try another keyword or category.";
-+    productSections.appendChild(noResults);
-+}
-+
-+function applyFiltersAndRender() {
-     const banner = document.getElementById("homepage-banner");
-     const productSections = document.getElementById("product-sections");
-+
-     productSections.innerHTML = "";
- 
--    if (category === 'all') {
--        banner.style.display = "block";
--        productData.forEach((section, index) => {
--            productSections.appendChild(renderProductsSection(section));
--            if (index === 0) productSections.appendChild(createExclusiveProduct());
--        });
--    } else {
--        banner.style.display = "none";
--        const section = productData.find(s => s.title === category);
--        if (section) {
--            productSections.appendChild(renderProductsSection(section));
--        }
-+    const sections = getVisibleSections();
-+    const shouldShowBanner = currentCategory === "all" && currentSearch.length === 0;
-+    banner.style.display = shouldShowBanner ? "block" : "none";
-+
-+    if (sections.length === 0) {
-+        showNoResultsState();
-+        updateCartUI();
-+        return;
-     }
- 
-+    sections.forEach((section, index) => {
-+        productSections.appendChild(renderProductsSection(section));
-+        if (currentCategory === "all" && currentSearch.length === 0 && index === 0) {
-+            productSections.appendChild(createExclusiveProduct());
-+        }
-+    });
-+
-     updateCartUI();
- }
- 
-+function renderFilteredCategory(category) {
-+    currentCategory = category;
-+    applyFiltersAndRender();
-+}
-+
-+function handleBannerSearch() {
-+    currentSearch = document.getElementById("nav-search").value.toLowerCase().trim();
-+    applyFiltersAndRender();
-+}
-+
- document.addEventListener("DOMContentLoaded", () => {
-+    initializeProductMetadata();
- 
--});
-+    const wasLoggedIn = localStorage.getItem(AUTH_STORAGE_KEY) === "true";
-+    setAuthenticatedView(wasLoggedIn);
- 
--function handleBannerSearch() {
--    const query = document.getElementById("nav-search").value.toLowerCase().trim();
--    const productSections = document.getElementById("product-sections");
--    const banner = document.getElementById("homepage-banner");
-+    const searchInput = document.getElementById("nav-search");
-+    const sortSelect = document.getElementById("sort-products");
-+    const modal = document.getElementById("product-modal");
- 
--    banner.style.display = "none";
--    productSections.innerHTML = "";
-+    if (wasLoggedIn) {
-+        applyFiltersAndRender();
-+    }
- 
--    productData.forEach(section => {
--        const filtered = section.products.filter(product =>
--            product.name.toLowerCase().includes(query)
--        );
--        if (filtered.length > 0) {
--            productSections.appendChild(renderProductsSection({
--                title: section.title,
--                products: filtered
--            }));
-+    document.getElementById("password").addEventListener("keydown", (event) => {
-+        if (event.key === "Enter") {
-+            login();
-         }
-     });
- 
--    updateCartUI();
--}
-+    document.getElementById("username").addEventListener("keydown", (event) => {
-+        if (event.key === "Enter") {
-+            login();
-+        }
-+    });
- 
-+    searchInput.addEventListener("keydown", (event) => {
-+        if (event.key === "Enter") {
-+            handleBannerSearch();
-+        }
-+    });
- 
-+    sortSelect.addEventListener("change", (event) => {
-+        currentSort = event.target.value;
-+        applyFiltersAndRender();
-+    });
- 
-+    modal.addEventListener("click", (event) => {
-+        if (event.target.id === "product-modal") {
-+            closeModal();
-+        }
-+    });
- 
-+    document.addEventListener("keydown", (event) => {
-+        if (event.key === "Escape") {
-+            closeModal();
-+        }
-+    });
-+});
+// The sign-in is only for the demo. A real store must check it on a server.
+const LOGIN_USERNAME = "admin";
+const LOGIN_PASSWORD = "1234";
+const AUTH_STORAGE_KEY = "isLoggedIn";
+const CART_STORAGE_KEY = "cart";
+const PREVIEW_COUNT = 4;
+
+const CLOTHING_SIZES = ["S", "M", "L", "XL"];
+const SHOE_SIZES = ["7", "8", "9", "10", "11"];
+
+const picture = name => `images/${name}-removebg-preview.png`;
+
+// ---------- Products ----------
+
+const jackets = [["1", 150], ["8", 129], ["3", 129], ["4", 129], ["7", 150], ["9", 129], ["6", 129], ["5", 129]]
+    .map(([img, price], i) => ({
+        name: `PLAYABLE Jacket ${i + 1}`,
+        price,
+        img: picture(`j${img}`),
+        label: i >= 4 ? "New release" : "",
+        sizes: CLOTHING_SIZES,
+        description: "This jacket offers unmatched warmth, premium insulation, and timeless street-style appeal. It is crafted for all-weather comfort and durability with a sleek modern cut."
+    }));
+
+const exclusiveProduct = {
+    name: "PLAYABLE Puffer Jacket",
+    price: 499,
+    img: picture("hhe"),
+    sizes: CLOTHING_SIZES,
+    description: "Stay warm and stylish with this puffer hoodie, designed with a thick, insulated build to keep you cozy during colder days. Featuring a comfortable hood and a sleek, modern fit, it's perfect for both outdoor adventures and casual streetwear looks."
+};
+
+const productData = [
+    {
+        title: "Featured Products",
+        homeOnly: true,
+        products: jackets.slice(4)
+    },
+    {
+        title: "PLAYABLE Caps",
+        menu: "Caps",
+        products: ["cap6", "cap1", "cap2", "cap3", "cap4", "cap5", "cap7", "cap8.1"].map((img, i) => ({
+            name: `PLAYABLE Cap V${i + 1}`,
+            price: i === 0 ? 150 : 129,
+            img: picture(img),
+            description: "This cap completes your outfit with bold urban flair, breathable fabric, and adjustable fit, making it perfect for casual and active wear."
+        }))
+    },
+    {
+        title: "PLAYABLE Shirts",
+        menu: "Shirts",
+        products: [
+            "shirt1.1", "1.1", "2.2", "3.3", "shirt3", "4.4", "5.5", "5", "7.7", "1.1.1", "2.2.2", "3.3.3"
+        ].map((img, i) => ({
+            name: `PLAYABLE Shirt ${i + 1}`,
+            price: [0, 4, 8].includes(i) ? 150 : 129,
+            img: picture(img),
+            sizes: CLOTHING_SIZES,
+            description: "This shirt blends high-quality cotton with expressive prints, offering day-long comfort and bold personality for those who dare to stand out."
+        }))
+    },
+    {
+        title: "PLAYABLE Jackets",
+        menu: "Jackets",
+        products: [...jackets]
+    },
+    {
+        title: "PLAYABLE Pants",
+        menu: "Pants",
+        products: [10, 11, 3, 4, 5, 12, 13, 14].map((img, i) => ({
+            name: `PLAYABLE Denim V${i + 1}`,
+            price: i === 0 ? 150 : 129,
+            img: picture(`p${img}`),
+            sizes: CLOTHING_SIZES,
+            description: "This pair of pants merges rugged function with street-ready styling, providing both stretch mobility and durable construction."
+        }))
+    },
+    {
+        title: "KILLWINNER Shoes",
+        menu: "Shoes",
+        products: [1, 2, 3, 4, 9, 10, 7, 8].map((img, i) => ({
+            name: `KILLWINNER Shoe V${i + 1}`,
+            price: i === 0 ? 150 : 129,
+            img: picture(`s${img}`),
+            sizes: SHOE_SIZES,
+            description: "This pair of shoes delivers next-level cushioning, standout sole traction, and a minimalist silhouette ideal for urban exploration or downtime."
+        }))
+    },
+    {
+        title: "UNKNWN Accessories",
+        menu: "Accessories",
+        products: [1, 2, 3, 4, 15, 14, 9, 8].map((img, i) => ({
+            name: `UNKNWN Accessories ${i + 1}`,
+            price: i === 0 ? 150 : 129,
+            img: picture(`r${img}`),
+            description: "This accessory adds detail-driven style and functional edge, designed to complement and elevate your outfit."
+        }))
+    }
+];
+
+const allProducts = [exclusiveProduct, ...productData.filter(s => !s.homeOnly).flatMap(s => s.products)];
+
+// ---------- Helpers ----------
+
+const byId = id => document.getElementById(id);
+const money = amount => `$${amount.toFixed(2)}`;
+
+function element(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+}
+
+function button(className, text, onClick) {
+    const node = element("button", className, text);
+    node.type = "button";
+    node.addEventListener("click", onClick);
+    return node;
+}
+
+// Private browsing can block storage. The store still works without it.
+function readStorage(key) {
+    try {
+        return localStorage.getItem(key);
+    } catch {
+        return null;
+    }
+}
+
+function writeStorage(key, value) {
+    try {
+        if (value === null) localStorage.removeItem(key);
+        else localStorage.setItem(key, value);
+    } catch {
+        // Keep the value for this visit only.
+    }
+}
+
+let notificationTimer;
+
+function showNotification(message) {
+    const box = byId("notification");
+    box.textContent = message;
+    // Showing it again keeps it above an open window.
+    if (box.hidePopover && box.matches(":popover-open")) box.hidePopover();
+    if (box.showPopover) box.showPopover();
+    clearTimeout(notificationTimer);
+    notificationTimer = setTimeout(() => box.hidePopover && box.hidePopover(), 2500);
+}
+
+// ---------- Sign in ----------
+
+function login(event) {
+    event.preventDefault();
+    const correct = byId("username").value.trim() === LOGIN_USERNAME
+        && byId("password").value.trim() === LOGIN_PASSWORD;
+
+    if (!correct) {
+        byId("login-error").textContent = "Wrong username or password. Try admin and 1234.";
+        return;
+    }
+
+    byId("login-error").textContent = "";
+    byId("password").value = "";
+    writeStorage(AUTH_STORAGE_KEY, "true");
+    setAuthenticatedView(true);
+}
+
+function logout() {
+    writeStorage(AUTH_STORAGE_KEY, null);
+    setAuthenticatedView(false);
+    byId("username").focus();
+}
+
+function setAuthenticatedView(isLoggedIn) {
+    byId("login-page").hidden = isLoggedIn;
+    byId("main-content").hidden = !isLoggedIn;
+    window.scrollTo(0, 0);
+}
+
+// ---------- Product list ----------
+
+let currentCategory = "all";
+let currentSearch = "";
+let currentSort = "default";
+
+const sorters = {
+    "price-asc": (a, b) => a.price - b.price,
+    "price-desc": (a, b) => b.price - a.price,
+    "name-asc": (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })
+};
+
+function getVisibleSections() {
+    const isHome = currentCategory === "all" && !currentSearch;
+
+    return productData
+        .filter(section => currentCategory === "all" ? (isHome || !section.homeOnly) : section.title === currentCategory)
+        .map(section => {
+            const words = `${section.title} `.toLowerCase();
+            const products = section.products
+                .filter(product => (words + product.name).toLowerCase().includes(currentSearch));
+            if (sorters[currentSort]) products.sort(sorters[currentSort]);
+            return { ...section, products };
+        })
+        .filter(section => section.products.length > 0);
+}
+
+function createProductCard(product) {
+    const card = element("article", "product");
+
+    const open = button("product-picture", undefined, () => openModal(product));
+    open.setAttribute("aria-label", `View ${product.name}`);
+    const image = element("img");
+    image.src = product.img;
+    image.alt = "";
+    image.loading = "lazy";
+    open.append(image);
+    if (product.label) open.append(element("span", "badge", product.label));
+
+    const add = product.sizes
+        ? button("add-button", "Choose a size", () => openModal(product))
+        : button("add-button", "Add to cart", () => addToCart(product));
+    add.setAttribute("aria-label", `${add.textContent}: ${product.name}`);
+
+    card.append(open, element("h3", "", product.name), element("p", "price", money(product.price)), add);
+    return card;
+}
+
+function createSection(section, isPreview) {
+    const container = element("section", "product-category");
+    const head = element("div", "category-head");
+    head.append(element("h2", "", section.title));
+
+    const products = isPreview ? section.products.slice(0, PREVIEW_COUNT) : section.products;
+    if (isPreview && !section.homeOnly) {
+        const all = button("text-button", `View all ${section.products.length}`, () => selectCategory(section.title));
+        all.setAttribute("aria-label", `View all ${section.products.length} ${section.title}`);
+        head.append(all);
+    }
+
+    const grid = element("div", isPreview ? "grid is-preview" : "grid");
+    grid.append(...products.map(createProductCard));
+    container.append(head, grid);
+    return container;
+}
+
+function createExclusive() {
+    const section = element("section", "exclusive");
+    const image = element("img");
+    image.src = exclusiveProduct.img;
+    image.alt = "Back view of the PLAYABLE Puffer Jacket";
+    const text = element("div");
+    text.append(
+        element("h2", "", "PLAYABLE Puffer Jacket"),
+        element("p", "", exclusiveProduct.description),
+        element("p", "price", `${money(exclusiveProduct.price)}, limited stocks`),
+        button("btn", "Choose a size", () => openModal(exclusiveProduct))
+    );
+    section.append(image, text);
+    return section;
+}
+
+function createNoResults() {
+    const box = element("div", "empty-state");
+    box.append(
+        element("h2", "", "No products match your search"),
+        element("p", "", "Try a shorter word, such as “cap” or “denim”."),
+        button("btn", "Show all products", () => selectCategory("all"))
+    );
+    return box;
+}
+
+function render() {
+    const isHome = currentCategory === "all" && !currentSearch;
+    const sections = getVisibleSections();
+    const list = byId("product-sections");
+
+    byId("homepage-banner").hidden = !isHome;
+    byId("result-count").textContent = isHome
+        ? `${allProducts.length} products`
+        : `${sections.reduce((sum, section) => sum + section.products.length, 0)} products found`;
+
+    document.querySelectorAll("#category-nav button").forEach(item => {
+        item.setAttribute("aria-current", String(!currentSearch && item.dataset.category === currentCategory));
+    });
+
+    list.replaceChildren();
+    if (sections.length === 0) {
+        list.append(createNoResults());
+        return;
+    }
+
+    sections.forEach(section => {
+        list.append(createSection(section, isHome));
+        if (section.homeOnly) list.append(createExclusive());
+    });
+}
+
+function selectCategory(category) {
+    currentCategory = category;
+    currentSearch = "";
+    byId("nav-search").value = "";
+    render();
+    window.scrollTo(0, 0);
+}
+
+function search() {
+    currentSearch = byId("nav-search").value.toLowerCase().trim();
+    currentCategory = "all";
+    render();
+    window.scrollTo(0, 0);
+}
+
+// ---------- Product window ----------
+
+let modalProduct = null;
+
+function openModal(product) {
+    modalProduct = product;
+    byId("modal-img").src = product.img;
+    byId("modal-img").alt = product.name;
+    byId("modal-title").textContent = product.name;
+    byId("modal-price").textContent = money(product.price);
+    byId("modal-description").textContent = product.description;
+    byId("size-error").textContent = "";
+    byId("modal-sizes").hidden = !product.sizes;
+    byId("size-options").replaceChildren(...(product.sizes || []).map(size => {
+        const label = element("label", "", size);
+        const input = element("input");
+        input.type = "radio";
+        input.name = "size";
+        input.value = size;
+        label.append(input);
+        return label;
+    }));
+    byId("product-modal").showModal();
+}
+
+function submitModal(event) {
+    event.preventDefault();
+    const size = new FormData(event.target).get("size") || "";
+
+    if (modalProduct.sizes && !size) {
+        byId("size-error").textContent = "Choose a size first.";
+        return;
+    }
+
+    byId("product-modal").close();
+    addToCart(modalProduct, size);
+}
+
+// ---------- Cart ----------
+
+let cart = loadCart();
+
+// Only the name, size and quantity are saved. Prices come from the product list.
+function loadCart() {
+    try {
+        const saved = JSON.parse(readStorage(CART_STORAGE_KEY)) || [];
+        return saved.flatMap(item => {
+            const product = allProducts.find(p => p.name === item.name);
+            const qty = Math.floor(Number(item.qty));
+            const size = item.size || "";
+            const validSize = product && (product.sizes ? product.sizes.includes(size) : size === "");
+            return validSize && qty > 0 ? [{ product, size, qty }] : [];
+        });
+    } catch {
+        return [];
+    }
+}
+
+function saveCart() {
+    writeStorage(CART_STORAGE_KEY, JSON.stringify(cart.map(({ product, size, qty }) => ({ name: product.name, size, qty }))));
+    renderCart();
+}
+
+function addToCart(product, size = "") {
+    const existing = cart.find(item => item.product === product && item.size === size);
+    if (existing) existing.qty += 1;
+    else cart.push({ product, size, qty: 1 });
+    saveCart();
+    showNotification(`${product.name}${size ? `, size ${size},` : ""} added to cart`);
+}
+
+function changeQty(item, change) {
+    item.qty += change;
+    if (item.qty < 1) cart = cart.filter(other => other !== item);
+    saveCart();
+}
+
+function createCartItem(item) {
+    const { product, size, qty } = item;
+    const row = element("div", "cart-item");
+    const image = element("img");
+    image.src = product.img;
+    image.alt = "";
+
+    const details = element("div");
+    details.append(element("h3", "", product.name));
+    if (size) details.append(element("p", "", `Size ${size}`));
+
+    const name = `${product.name}${size ? ` size ${size}` : ""}`;
+    const less = button("", "−", () => changeQty(item, -1));
+    less.setAttribute("aria-label", `Remove one ${name}`);
+    const more = button("", "+", () => changeQty(item, 1));
+    more.setAttribute("aria-label", `Add one more ${name}`);
+    const stepper = element("div", "stepper");
+    stepper.append(less, element("span", "", qty), more);
+
+    const remove = button("text-button", "Remove", () => changeQty(item, -item.qty));
+    remove.setAttribute("aria-label", `Remove ${name}`);
+
+    const controls = element("div", "cart-controls");
+    controls.append(stepper, remove);
+    row.append(image, details, element("p", "price", money(product.price * qty)), controls);
+    return row;
+}
+
+function renderCart() {
+    const count = cart.reduce((sum, item) => sum + item.qty, 0);
+    const total = cart.reduce((sum, item) => sum + item.qty * item.product.price, 0);
+
+    byId("cart-count").textContent = count;
+    byId("cart-button").setAttribute("aria-label", `Cart, ${count} ${count === 1 ? "item" : "items"}`);
+    byId("cart-total").textContent = total.toFixed(2);
+    byId("cart-summary").hidden = count === 0;
+
+    if (count > 0) {
+        byId("cart-items").replaceChildren(...cart.map(createCartItem));
+        return;
+    }
+
+    const empty = element("div", "empty-state");
+    empty.append(
+        element("p", "", "Your cart is empty."),
+        button("btn", "Browse products", () => byId("cart-drawer").close())
+    );
+    byId("cart-items").replaceChildren(empty);
+}
+
+function emptyCart(message) {
+    cart = [];
+    saveCart();
+    showNotification(message);
+}
+
+// ---------- Start ----------
+
+const categoryNav = byId("category-nav");
+categoryNav.append(
+    ...[{ title: "all", menu: "All" }, ...productData.filter(section => section.menu)].map(section => {
+        const item = button("", section.menu, () => selectCategory(section.title));
+        item.dataset.category = section.title;
+        return item;
+    })
+);
+
+document.querySelector(".logo").addEventListener("click", () => selectCategory("all"));
+byId("login-form").addEventListener("submit", login);
+document.querySelectorAll("[data-logout]").forEach(item => item.addEventListener("click", logout));
+byId("nav-search").addEventListener("input", search);
+byId("shop-button").addEventListener("click", () => byId("shop").scrollIntoView());
+byId("sort-products").addEventListener("change", event => {
+    currentSort = event.target.value;
+    render();
+});
+byId("modal-form").addEventListener("submit", submitModal);
+byId("cart-button").addEventListener("click", () => byId("cart-drawer").showModal());
+byId("clear-button").addEventListener("click", () => emptyCart("Cart cleared"));
+byId("checkout-button").addEventListener("click", () => {
+    byId("cart-drawer").close();
+    emptyCart("Demo order placed. No payment was made.");
+});
+
+document.querySelectorAll("dialog").forEach(dialog => {
+    dialog.querySelector("[data-close]").addEventListener("click", () => dialog.close());
+    // A click on the dark area outside closes the window.
+    dialog.addEventListener("click", event => {
+        if (event.target === dialog) dialog.close();
+    });
+});
+
+render();
+renderCart();
+setAuthenticatedView(readStorage(AUTH_STORAGE_KEY) === "true");
