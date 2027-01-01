@@ -5,11 +5,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>PLAYABLE Clothing | Carl Justin Lumanglas</title>
-    <meta name="description" content="A front-end demo of an online streetwear store.">
-    <link rel="icon" href="images/logo1-removebg-preview.png">
+    <meta name="description" content="A front-end demo of an online streetwear store with an outfit builder.">
+    <link rel="icon" href="images/shop/logo-black.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cal+Sans&family=Hanken+Grotesk:wght@400;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Sans:wght@400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
 
@@ -17,95 +17,146 @@
 
     <!-- SIGN IN -->
     <main id="login-page" class="login">
-        <div class="login-brand">
-            <img src="images/logo1-removebg-preview.png" alt="PLAYABLE Clothing">
+        <div class="login-stage" aria-hidden="true">
+            <img class="login-mark" src="images/shop/mark-white.svg" alt="">
+            <img class="login-model" src="images/shop/model.webp" alt="">
         </div>
         <form id="login-form" class="login-form" novalidate>
-            <h1>Sign in to shop</h1>
+            <img src="images/shop/logo-white.svg" alt="PLAYABLE Clothing">
+            <h1>Sign in</h1>
             <label for="username">Username</label>
             <input type="text" id="username" autocomplete="username" autocapitalize="none">
             <label for="password">Password</label>
             <input type="password" id="password" autocomplete="current-password">
             <p id="login-error" class="form-error" role="alert"></p>
-            <button type="submit" class="btn btn-wide">Sign in</button>
-            <p class="hint">This is a demo. Use <b>admin</b> and <b>1234</b>.</p>
+            <button type="submit" class="btn btn-light">Sign in</button>
+            <button type="button" id="guest-button" class="btn btn-outline">Continue as guest</button>
+            <p class="hint">Demo account: admin, password 1234</p>
         </form>
     </main>
 
     <!-- STORE -->
     <div id="main-content" hidden>
         <header class="site-header">
-            <button type="button" class="logo" data-category="all" aria-label="PLAYABLE Clothing, all products">
-                <img src="images/logo1-removebg-preview.png" alt="">
+            <button type="button" class="logo" data-category="all" aria-label="PLAYABLE Clothing, home page">
+                <img src="images/shop/mark-white.svg" alt="">
             </button>
             <nav id="category-nav" class="categories" aria-label="Product categories"></nav>
             <div class="search">
                 <label for="nav-search" class="sr-only">Search products</label>
-                <input type="search" id="nav-search" placeholder="Search products">
+                <input type="search" id="nav-search" placeholder="Search">
             </div>
-            <div class="account">
-                <button type="button" id="cart-button" class="cart-button">Cart <span id="cart-count">0</span></button>
-                <button type="button" class="text-button" data-logout>Sign out</button>
-            </div>
+            <button type="button" class="link-button" data-logout>Sign out</button>
+            <button type="button" id="cart-button" class="cart-button">Cart <span id="cart-count">0</span></button>
         </header>
 
         <main>
-            <section id="homepage-banner" class="hero">
-                <h1>Change <br>the Game.</h1>
-                <img src="images/qq-removebg-preview.png" alt="Model in a black bomber jacket, grey hood and washed black shorts">
-                <div class="hero-text">
-                    <p><b>Born from hustle. Worn with pride.</b></p>
-                    <p>Designed by a dreamer, made for the bold. PLAYABLE isn’t just fashion, it’s your daily armor.</p>
-                    <button type="button" class="btn" id="shop-button">Shop the collection</button>
-                </div>
-            </section>
+            <div id="home-page">
 
-            <div class="shop" id="shop">
-                <div class="toolbar">
-                    <p id="result-count" aria-live="polite"></p>
-                    <label for="sort-products">Sort by</label>
-                    <select id="sort-products">
-                        <option value="default">Featured</option>
-                        <option value="price-asc">Price, low to high</option>
-                        <option value="price-desc">Price, high to low</option>
-                        <option value="name-asc">Name, A to Z</option>
-                    </select>
-                </div>
-                <div id="product-sections"></div>
+                <!-- OUTFIT BUILDER -->
+                <section class="builder" aria-labelledby="builder-title">
+                    <img class="builder-mark" src="images/shop/mark-white.svg" alt="">
+                    <div class="builder-intro">
+                        <h1 id="builder-title">Change the Game.</h1>
+                        <p>Build your fit. Switch each piece until it feels right, then take the whole look.</p>
+                        <button type="button" id="shuffle-button" class="btn">Shuffle the fit</button>
+                    </div>
+                    <div id="stage" class="stage"></div>
+                    <form id="fit-form" class="fit">
+                        <h2>Your fit</h2>
+                        <ul id="fit-list"></ul>
+                        <p class="total"><span>Total</span> <span id="fit-total" aria-live="polite"></span></p>
+                        <button type="submit" class="btn btn-wide">Add the fit to cart</button>
+                    </form>
+                </section>
+
+                <!-- NEW RELEASE -->
+                <section class="section">
+                    <h2 class="section-title">New release</h2>
+                    <div id="new-release" class="release"></div>
+                </section>
+
+                <!-- CATEGORIES -->
+                <section class="section">
+                    <h2 class="section-title">Shop by category</h2>
+                    <div id="category-tiles" class="tiles"></div>
+                </section>
+
+                <!-- SHOES -->
+                <section class="shoes">
+                    <div class="shoes-head">
+                        <h2 class="section-title">KILLWINNER shoes</h2>
+                        <div class="shoes-arrows">
+                            <button type="button" id="shoes-back" aria-label="Previous shoes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg></button>
+                            <button type="button" id="shoes-next" aria-label="More shoes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8"/></svg></button>
+                        </div>
+                    </div>
+                    <div id="shoe-row" class="shoe-row" tabindex="0" role="group" aria-label="Shoes, scroll sideways"></div>
+                </section>
+
+                <!-- STORY -->
+                <section class="story">
+                    <img src="images/shop/model.webp" alt="Model in a black bomber jacket, grey hood and washed black shorts" loading="lazy">
+                    <div>
+                        <h2>Born from hustle. Worn with pride.</h2>
+                        <p>
+                            PLAYABLE CLOTHING is an independent streetwear concept created by a passionate college student
+                            with a love for bold design and modern culture. What started as a creative project has grown
+                            into a style movement that empowers people to express themselves fearlessly through fashion.
+                        </p>
+                    </div>
+                </section>
             </div>
+
+            <!-- CATEGORY AND SEARCH RESULTS -->
+            <section id="list-page" class="section list-page" hidden>
+                <div class="list-head">
+                    <h1 id="list-title"></h1>
+                    <p id="result-count" aria-live="polite"></p>
+                    <div class="sort">
+                        <label for="sort-products">Sort by</label>
+                        <select id="sort-products">
+                            <option value="default">Featured</option>
+                            <option value="price-asc">Price, low to high</option>
+                            <option value="price-desc">Price, high to low</option>
+                            <option value="name-asc">Name, A to Z</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="product-grid" class="grid"></div>
+            </section>
         </main>
 
         <footer class="footer">
-            <img src="images/footer.png" alt="PLAYABLE Clothing">
+            <img src="images/shop/logo-white.svg" alt="PLAYABLE Clothing">
             <div>
-                <h2>Born from hustle. Worn with pride.</h2>
-                <p>
-                    PLAYABLE CLOTHING is an independent streetwear concept created by a passionate college student with
-                    a love for bold design and modern culture. What started as a creative project has grown into a style
-                    movement that empowers people to express themselves fearlessly through fashion.
-                </p>
+                <p>Designed by a dreamer, made for the bold.</p>
                 <p>Psalm 139:14 (NIV)</p>
                 <p>Playable@gmail.com</p>
                 <p>&copy; 2025 PLAYABLE. All rights reserved.</p>
-                <button type="button" class="text-button" data-logout>Sign out</button>
+                <button type="button" class="link-button" data-logout>Sign out</button>
             </div>
         </footer>
     </div>
 
     <!-- PRODUCT -->
     <dialog id="product-modal" class="product-modal" aria-labelledby="modal-title">
-        <button type="button" class="close-button" data-close aria-label="Close">&times;</button>
-        <div class="modal-picture"><img id="modal-img" src="images/logo1-removebg-preview.png" alt=""></div>
+        <button type="button" class="close-button" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+        <div class="modal-picture"><img id="modal-img" src="images/shop/logo-black.svg" alt=""></div>
         <form id="modal-form" class="modal-text">
+            <p id="modal-brand" class="brand"></p>
             <h2 id="modal-title"></h2>
-            <p id="modal-price" class="price"></p>
+            <p id="modal-price" class="modal-price"></p>
             <p id="modal-description"></p>
             <fieldset id="modal-sizes" class="sizes">
                 <legend>Size</legend>
                 <div id="size-options"></div>
                 <p id="size-error" class="form-error" role="alert"></p>
             </fieldset>
-            <button type="submit" class="btn btn-wide">Add to cart</button>
+            <div class="modal-actions">
+                <button type="submit" class="btn btn-wide">Add to cart</button>
+                <button type="button" id="try-button" class="btn btn-wide btn-line">Try it in my fit</button>
+            </div>
         </form>
     </dialog>
 
@@ -113,18 +164,19 @@
     <dialog id="cart-drawer" class="cart-drawer" aria-labelledby="cart-title">
         <div class="cart-head">
             <h2 id="cart-title">Your cart</h2>
-            <button type="button" class="close-button" data-close aria-label="Close cart">&times;</button>
+            <button type="button" class="close-button" data-close aria-label="Close cart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
         </div>
         <div id="cart-items" class="cart-items"></div>
         <div id="cart-summary" class="cart-summary">
             <p class="total"><span>Total</span> <span>$<span id="cart-total">0.00</span></span></p>
             <button type="button" id="checkout-button" class="btn btn-wide">Place demo order</button>
-            <button type="button" id="clear-button" class="text-button">Clear cart</button>
+            <button type="button" id="clear-button" class="link-button">Clear cart</button>
         </div>
     </dialog>
 
     <div id="notification" class="notification" role="status" popover="manual"></div>
 
+    <script src="products.js"></script>
     <script src="script.js"></script>
 </body>
 

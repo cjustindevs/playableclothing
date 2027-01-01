@@ -1,109 +1,11 @@
 // The sign-in is only for the demo. A real store must check it on a server.
 const LOGIN_USERNAME = "admin";
 const LOGIN_PASSWORD = "1234";
-const AUTH_STORAGE_KEY = "isLoggedIn";
-const CART_STORAGE_KEY = "cart";
-const PREVIEW_COUNT = 4;
-
-const CLOTHING_SIZES = ["S", "M", "L", "XL"];
-const SHOE_SIZES = ["7", "8", "9", "10", "11"];
-
-const picture = name => `images/${name}-removebg-preview.png`;
-
-// ---------- Products ----------
-
-const jackets = [["1", 150], ["8", 129], ["3", 129], ["4", 129], ["7", 150], ["9", 129], ["6", 129], ["5", 129]]
-    .map(([img, price], i) => ({
-        name: `PLAYABLE Jacket ${i + 1}`,
-        price,
-        img: picture(`j${img}`),
-        label: i >= 4 ? "New release" : "",
-        sizes: CLOTHING_SIZES,
-        description: "This jacket offers unmatched warmth, premium insulation, and timeless street-style appeal. It is crafted for all-weather comfort and durability with a sleek modern cut."
-    }));
-
-const exclusiveProduct = {
-    name: "PLAYABLE Puffer Jacket",
-    price: 499,
-    img: picture("hhe"),
-    sizes: CLOTHING_SIZES,
-    description: "Stay warm and stylish with this puffer hoodie, designed with a thick, insulated build to keep you cozy during colder days. Featuring a comfortable hood and a sleek, modern fit, it's perfect for both outdoor adventures and casual streetwear looks."
-};
-
-const productData = [
-    {
-        title: "Featured Products",
-        homeOnly: true,
-        products: jackets.slice(4)
-    },
-    {
-        title: "PLAYABLE Caps",
-        menu: "Caps",
-        products: ["cap6", "cap1", "cap2", "cap3", "cap4", "cap5", "cap7", "cap8.1"].map((img, i) => ({
-            name: `PLAYABLE Cap V${i + 1}`,
-            price: i === 0 ? 150 : 129,
-            img: picture(img),
-            description: "This cap completes your outfit with bold urban flair, breathable fabric, and adjustable fit, making it perfect for casual and active wear."
-        }))
-    },
-    {
-        title: "PLAYABLE Shirts",
-        menu: "Shirts",
-        products: [
-            "shirt1.1", "1.1", "2.2", "3.3", "shirt3", "4.4", "5.5", "5", "7.7", "1.1.1", "2.2.2", "3.3.3"
-        ].map((img, i) => ({
-            name: `PLAYABLE Shirt ${i + 1}`,
-            price: [0, 4, 8].includes(i) ? 150 : 129,
-            img: picture(img),
-            sizes: CLOTHING_SIZES,
-            description: "This shirt blends high-quality cotton with expressive prints, offering day-long comfort and bold personality for those who dare to stand out."
-        }))
-    },
-    {
-        title: "PLAYABLE Jackets",
-        menu: "Jackets",
-        products: [...jackets]
-    },
-    {
-        title: "PLAYABLE Pants",
-        menu: "Pants",
-        products: [10, 11, 3, 4, 5, 12, 13, 14].map((img, i) => ({
-            name: `PLAYABLE Denim V${i + 1}`,
-            price: i === 0 ? 150 : 129,
-            img: picture(`p${img}`),
-            sizes: CLOTHING_SIZES,
-            description: "This pair of pants merges rugged function with street-ready styling, providing both stretch mobility and durable construction."
-        }))
-    },
-    {
-        title: "KILLWINNER Shoes",
-        menu: "Shoes",
-        products: [1, 2, 3, 4, 9, 10, 7, 8].map((img, i) => ({
-            name: `KILLWINNER Shoe V${i + 1}`,
-            price: i === 0 ? 150 : 129,
-            img: picture(`s${img}`),
-            sizes: SHOE_SIZES,
-            description: "This pair of shoes delivers next-level cushioning, standout sole traction, and a minimalist silhouette ideal for urban exploration or downtime."
-        }))
-    },
-    {
-        title: "UNKNWN Accessories",
-        menu: "Accessories",
-        products: [1, 2, 3, 4, 15, 14, 9, 8].map((img, i) => ({
-            name: `UNKNWN Accessories ${i + 1}`,
-            price: i === 0 ? 150 : 129,
-            img: picture(`r${img}`),
-            description: "This accessory adds detail-driven style and functional edge, designed to complement and elevate your outfit."
-        }))
-    }
-];
-
-const allProducts = [exclusiveProduct, ...productData.filter(s => !s.homeOnly).flatMap(s => s.products)];
-
-// ---------- Helpers ----------
 
 const byId = id => document.getElementById(id);
 const money = amount => `$${amount.toFixed(2)}`;
+const findProduct = id => allProducts.find(product => product.id === id);
+const randomItem = list => list[Math.floor(Math.random() * list.length)];
 
 function element(tag, className, text) {
     const node = document.createElement(tag);
@@ -119,23 +21,41 @@ function button(className, text, onClick) {
     return node;
 }
 
-// Private browsing can block storage. The store still works without it.
-function readStorage(key) {
-    try {
-        return localStorage.getItem(key);
-    } catch {
-        return null;
-    }
+function productImage(product, alt = "") {
+    const image = element("img");
+    image.src = product.img;
+    image.alt = alt;
+    image.loading = "lazy";
+    return image;
 }
 
-function writeStorage(key, value) {
-    try {
-        if (value === null) localStorage.removeItem(key);
-        else localStorage.setItem(key, value);
-    } catch {
-        // Keep the value for this visit only.
-    }
+function icon(path) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    const line = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    line.setAttribute("d", path);
+    svg.append(line);
+    return svg;
 }
+
+// Private browsing can block storage. The store still works without it.
+const storage = {
+    read(key) {
+        try {
+            return JSON.parse(localStorage.getItem(key));
+        } catch {
+            return null;
+        }
+    },
+    write(key, value) {
+        try {
+            localStorage.setItem(key, JSON.stringify(value));
+        } catch {
+            // Keep the value for this visit only.
+        }
+    }
+};
 
 let notificationTimer;
 
@@ -143,10 +63,10 @@ function showNotification(message) {
     const box = byId("notification");
     box.textContent = message;
     // Showing it again keeps it above an open window.
-    if (box.hidePopover && box.matches(":popover-open")) box.hidePopover();
-    if (box.showPopover) box.showPopover();
+    if (box.matches(":popover-open")) box.hidePopover();
+    box.showPopover();
     clearTimeout(notificationTimer);
-    notificationTimer = setTimeout(() => box.hidePopover && box.hidePopover(), 2500);
+    notificationTimer = setTimeout(() => box.hidePopover(), 2500);
 }
 
 // ---------- Sign in ----------
@@ -156,160 +76,229 @@ function login(event) {
     const correct = byId("username").value.trim() === LOGIN_USERNAME
         && byId("password").value.trim() === LOGIN_PASSWORD;
 
-    if (!correct) {
-        byId("login-error").textContent = "Wrong username or password. Try admin and 1234.";
-        return;
+    byId("login-error").textContent = correct ? "" : "Wrong username or password.";
+    if (correct) {
+        byId("password").value = "";
+        enterStore();
     }
+}
 
-    byId("login-error").textContent = "";
-    byId("password").value = "";
-    writeStorage(AUTH_STORAGE_KEY, "true");
-    setAuthenticatedView(true);
+function enterStore() {
+    storage.write("isLoggedIn", true);
+    setStoreOpen(true);
 }
 
 function logout() {
-    writeStorage(AUTH_STORAGE_KEY, null);
-    setAuthenticatedView(false);
+    storage.write("isLoggedIn", false);
+    setStoreOpen(false);
     byId("username").focus();
 }
 
-function setAuthenticatedView(isLoggedIn) {
-    byId("login-page").hidden = isLoggedIn;
-    byId("main-content").hidden = !isLoggedIn;
+function setStoreOpen(isOpen) {
+    byId("login-page").hidden = isOpen;
+    byId("main-content").hidden = !isOpen;
     window.scrollTo(0, 0);
 }
 
-// ---------- Product list ----------
+// ---------- Outfit builder ----------
+
+const inCategory = (...ids) => catalog.filter(c => ids.includes(c.id)).flatMap(c => c.products);
+
+const slots = [
+    { id: "cap", label: "cap", items: inCategory("cap"), start: "cap-7" },
+    { id: "top", label: "top", items: inCategory("jacket", "shirt").filter(p => p !== puffer), start: "jacket-6" },
+    { id: "pants", label: "pants", items: inCategory("pants"), start: "pants-1" },
+    { id: "shoes", label: "shoes", items: inCategory("shoes"), start: "shoes-1" }
+];
+
+const savedFit = storage.read("fit") || {};
+
+slots.forEach(slot => {
+    const saved = savedFit[slot.id] || {};
+    slot.product = slot.items.find(p => p.id === saved.product) || findProduct(slot.start);
+    const sizes = slot.product.sizes;
+    slot.size = sizes ? (sizes.includes(saved.size) ? saved.size : sizes[Math.floor(sizes.length / 2)]) : "";
+
+    slot.piece = element("div", `piece piece-${slot.id}`);
+    slot.image = element("img");
+    slot.piece.append(slot.image);
+
+    const back = button(`switch switch-back switch-${slot.id}`, undefined, () => stepSlot(slot, -1));
+    back.setAttribute("aria-label", `Previous ${slot.label}`);
+    back.append(icon("M15 4 7 12l8 8"));
+    const next = button(`switch switch-next switch-${slot.id}`, undefined, () => stepSlot(slot, 1));
+    next.setAttribute("aria-label", `Next ${slot.label}`);
+    next.append(icon("m9 4 8 8-8 8"));
+
+    byId("stage").append(slot.piece, back, next);
+    addSwipe(slot);
+});
+
+function stepSlot(slot, step) {
+    const index = slot.items.indexOf(slot.product) + step;
+    setSlot(slot, slot.items[(index + slot.items.length) % slot.items.length], step);
+}
+
+function setSlot(slot, product, direction = 1) {
+    slot.product = product;
+    drawFit();
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!still && slot.image.animate) {
+        slot.image.animate(
+            [{ transform: `translateX(${direction * 40}%)`, opacity: 0 }, { transform: "none", opacity: 1 }],
+            { duration: 260, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" }
+        );
+    }
+}
+
+// Swipe a piece sideways on a phone to switch it.
+function addSwipe(slot) {
+    let startX = null;
+    slot.piece.addEventListener("pointerdown", event => { startX = event.clientX; });
+    slot.piece.addEventListener("pointerup", event => {
+        const distance = startX === null ? 0 : event.clientX - startX;
+        startX = null;
+        if (Math.abs(distance) > 30) stepSlot(slot, distance < 0 ? 1 : -1);
+    });
+    slot.piece.addEventListener("pointercancel", () => { startX = null; });
+}
+
+function drawFit() {
+    byId("fit-list").replaceChildren(...slots.map(slot => {
+        slot.image.src = slot.product.img;
+        slot.image.alt = slot.product.name;
+        slot.image.draggable = false;
+
+        const row = element("li");
+        const name = button("fit-name", slot.product.name, () => openModal(slot.product));
+        row.append(name, element("span", "fit-price", money(slot.product.price)));
+
+        if (slot.product.sizes) {
+            const label = element("label", "fit-size", "Size ");
+            const select = element("select");
+            select.setAttribute("aria-label", `Size of ${slot.product.name}`);
+            select.append(...slot.product.sizes.map(size => new Option(size, size, false, size === slot.size)));
+            select.addEventListener("change", () => {
+                slot.size = select.value;
+                saveFit();
+            });
+            label.append(select);
+            row.append(label);
+        } else {
+            row.append(element("span", "fit-size", "One size"));
+        }
+        return row;
+    }));
+
+    byId("fit-total").textContent = money(slots.reduce((sum, slot) => sum + slot.product.price, 0));
+    saveFit();
+}
+
+function saveFit() {
+    storage.write("fit", Object.fromEntries(slots.map(slot => [slot.id, { product: slot.product.id, size: slot.size }])));
+}
+
+function shuffleFit() {
+    slots.forEach((slot, i) => {
+        setSlot(slot, randomItem(slot.items.filter(product => product !== slot.product)), i % 2 ? -1 : 1);
+    });
+}
+
+function tryInFit(product, size) {
+    const slot = slots.find(s => s.items.includes(product));
+    if (size) slot.size = size;
+    byId("product-modal").close();
+    showCategory("all");
+    setSlot(slot, product);
+}
+
+// ---------- Product cards ----------
+
+function createCard(product) {
+    const card = element("article", "card");
+    const open = button("card-open", undefined, () => openModal(product));
+    open.setAttribute("aria-label", `${product.name}, ${money(product.price)}`);
+    open.append(productImage(product));
+    if (product.isNew) open.append(element("span", "new-tag", "New"));
+
+    const text = element("div", "card-text");
+    text.append(
+        element("h3", "", product.name),
+        element("p", "card-price", money(product.price)),
+        element("p", "brand", product.brand)
+    );
+    card.append(open, text);
+    return card;
+}
+
+function createTile(category, productId) {
+    const tile = button(`tile tile-${category.id}`, undefined, () => showCategory(category.id));
+    tile.append(productImage(findProduct(productId)), element("span", "tile-name", category.title), element("span", "tile-count", `${category.products.length} products`));
+    return tile;
+}
+
+// ---------- Pages ----------
 
 let currentCategory = "all";
 let currentSearch = "";
-let currentSort = "default";
 
 const sorters = {
     "price-asc": (a, b) => a.price - b.price,
     "price-desc": (a, b) => b.price - a.price,
-    "name-asc": (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })
+    "name-asc": (a, b) => a.name.localeCompare(b.name)
 };
 
-function getVisibleSections() {
-    const isHome = currentCategory === "all" && !currentSearch;
-
-    return productData
-        .filter(section => currentCategory === "all" ? (isHome || !section.homeOnly) : section.title === currentCategory)
-        .map(section => {
-            const words = `${section.title} `.toLowerCase();
-            const products = section.products
-                .filter(product => (words + product.name).toLowerCase().includes(currentSearch));
-            if (sorters[currentSort]) products.sort(sorters[currentSort]);
-            return { ...section, products };
-        })
-        .filter(section => section.products.length > 0);
-}
-
-function createProductCard(product) {
-    const card = element("article", "product");
-
-    const open = button("product-picture", undefined, () => openModal(product));
-    open.setAttribute("aria-label", `View ${product.name}`);
-    const image = element("img");
-    image.src = product.img;
-    image.alt = "";
-    image.loading = "lazy";
-    open.append(image);
-    if (product.label) open.append(element("span", "badge", product.label));
-
-    const add = product.sizes
-        ? button("add-button", "Choose a size", () => openModal(product))
-        : button("add-button", "Add to cart", () => addToCart(product));
-    add.setAttribute("aria-label", `${add.textContent}: ${product.name}`);
-
-    card.append(open, element("h3", "", product.name), element("p", "price", money(product.price)), add);
-    return card;
-}
-
-function createSection(section, isPreview) {
-    const container = element("section", "product-category");
-    const head = element("div", "category-head");
-    head.append(element("h2", "", section.title));
-
-    const products = isPreview ? section.products.slice(0, PREVIEW_COUNT) : section.products;
-    if (isPreview && !section.homeOnly) {
-        const all = button("text-button", `View all ${section.products.length}`, () => selectCategory(section.title));
-        all.setAttribute("aria-label", `View all ${section.products.length} ${section.title}`);
-        head.append(all);
-    }
-
-    const grid = element("div", isPreview ? "grid is-preview" : "grid");
-    grid.append(...products.map(createProductCard));
-    container.append(head, grid);
-    return container;
-}
-
-function createExclusive() {
-    const section = element("section", "exclusive");
-    const image = element("img");
-    image.src = exclusiveProduct.img;
-    image.alt = "Back view of the PLAYABLE Puffer Jacket";
-    const text = element("div");
-    text.append(
-        element("h2", "", "PLAYABLE Puffer Jacket"),
-        element("p", "", exclusiveProduct.description),
-        element("p", "price", `${money(exclusiveProduct.price)}, limited stocks`),
-        button("btn", "Choose a size", () => openModal(exclusiveProduct))
-    );
-    section.append(image, text);
-    return section;
-}
-
-function createNoResults() {
-    const box = element("div", "empty-state");
-    box.append(
-        element("h2", "", "No products match your search"),
-        element("p", "", "Try a shorter word, such as “cap” or “denim”."),
-        button("btn", "Show all products", () => selectCategory("all"))
-    );
-    return box;
-}
-
-function render() {
-    const isHome = currentCategory === "all" && !currentSearch;
-    const sections = getVisibleSections();
-    const list = byId("product-sections");
-
-    byId("homepage-banner").hidden = !isHome;
-    byId("result-count").textContent = isHome
-        ? `${allProducts.length} products`
-        : `${sections.reduce((sum, section) => sum + section.products.length, 0)} products found`;
-
-    document.querySelectorAll("#category-nav button").forEach(item => {
-        item.setAttribute("aria-current", String(!currentSearch && item.dataset.category === currentCategory));
-    });
-
-    list.replaceChildren();
-    if (sections.length === 0) {
-        list.append(createNoResults());
-        return;
-    }
-
-    sections.forEach(section => {
-        list.append(createSection(section, isHome));
-        if (section.homeOnly) list.append(createExclusive());
-    });
-}
-
-function selectCategory(category) {
+function showCategory(category) {
     currentCategory = category;
     currentSearch = "";
     byId("nav-search").value = "";
-    render();
+    drawPage();
     window.scrollTo(0, 0);
 }
 
 function search() {
     currentSearch = byId("nav-search").value.toLowerCase().trim();
     currentCategory = "all";
-    render();
+    drawPage();
     window.scrollTo(0, 0);
+}
+
+function drawPage() {
+    const isHome = currentCategory === "all" && !currentSearch;
+    byId("home-page").hidden = !isHome;
+    byId("list-page").hidden = isHome;
+
+    document.querySelectorAll("#category-nav button").forEach(item => {
+        item.setAttribute("aria-current", String(!currentSearch && item.dataset.category === currentCategory));
+    });
+
+    if (isHome) return;
+
+    const category = catalog.find(c => c.id === currentCategory);
+    const words = currentSearch.split(/\s+/);
+    const products = category
+        ? [...category.products]
+        : allProducts.filter(product => {
+            const text = `${product.name} ${product.brand} ${catalog.find(c => c.id === product.category).title}`.toLowerCase();
+            return words.every(word => text.includes(word));
+        });
+    const sorter = sorters[byId("sort-products").value];
+    if (sorter) products.sort(sorter);
+
+    byId("list-title").textContent = category ? category.title : "Search results";
+    byId("result-count").textContent = `${products.length} ${products.length === 1 ? "product" : "products"}`;
+
+    if (products.length > 0) {
+        byId("product-grid").replaceChildren(...products.map(createCard));
+        return;
+    }
+
+    const empty = element("div", "empty-state");
+    empty.append(
+        element("p", "", "Nothing matches your search. Try a shorter word, such as “cap” or “denim”."),
+        button("btn", "Back to the home page", () => showCategory("all"))
+    );
+    byId("product-grid").replaceChildren(empty);
 }
 
 // ---------- Product window ----------
@@ -320,67 +309,74 @@ function openModal(product) {
     modalProduct = product;
     byId("modal-img").src = product.img;
     byId("modal-img").alt = product.name;
+    byId("modal-brand").textContent = product.brand;
     byId("modal-title").textContent = product.name;
     byId("modal-price").textContent = money(product.price);
     byId("modal-description").textContent = product.description;
     byId("size-error").textContent = "";
     byId("modal-sizes").hidden = !product.sizes;
+    byId("try-button").hidden = !slots.some(slot => slot.items.includes(product));
     byId("size-options").replaceChildren(...(product.sizes || []).map(size => {
         const label = element("label", "", size);
         const input = element("input");
         input.type = "radio";
         input.name = "size";
         input.value = size;
+        input.addEventListener("change", () => { byId("size-error").textContent = ""; });
         label.append(input);
         return label;
     }));
     byId("product-modal").showModal();
 }
 
+const chosenSize = () => new FormData(byId("modal-form")).get("size") || "";
+
 function submitModal(event) {
     event.preventDefault();
-    const size = new FormData(event.target).get("size") || "";
-
-    if (modalProduct.sizes && !size) {
+    if (modalProduct.sizes && !chosenSize()) {
         byId("size-error").textContent = "Choose a size first.";
         return;
     }
-
+    const size = chosenSize();
     byId("product-modal").close();
     addToCart(modalProduct, size);
+    saveCart();
+    showNotification(`${modalProduct.name} added to cart`);
 }
 
 // ---------- Cart ----------
 
 let cart = loadCart();
 
-// Only the name, size and quantity are saved. Prices come from the product list.
+// Only the id, size and quantity are saved. Prices always come from the product list.
 function loadCart() {
-    try {
-        const saved = JSON.parse(readStorage(CART_STORAGE_KEY)) || [];
-        return saved.flatMap(item => {
-            const product = allProducts.find(p => p.name === item.name);
-            const qty = Math.floor(Number(item.qty));
-            const size = item.size || "";
-            const validSize = product && (product.sizes ? product.sizes.includes(size) : size === "");
-            return validSize && qty > 0 ? [{ product, size, qty }] : [];
-        });
-    } catch {
-        return [];
-    }
+    const saved = storage.read("cart");
+    if (!Array.isArray(saved)) return [];
+    return saved.flatMap(item => {
+        const product = findProduct(item?.id);
+        const qty = Math.floor(Number(item?.qty));
+        const size = item?.size || "";
+        const validSize = product && (product.sizes ? product.sizes.includes(size) : size === "");
+        return validSize && qty > 0 ? [{ product, size, qty }] : [];
+    });
 }
 
 function saveCart() {
-    writeStorage(CART_STORAGE_KEY, JSON.stringify(cart.map(({ product, size, qty }) => ({ name: product.name, size, qty }))));
-    renderCart();
+    storage.write("cart", cart.map(({ product, size, qty }) => ({ id: product.id, size, qty })));
+    drawCart();
 }
 
-function addToCart(product, size = "") {
+function addToCart(product, size) {
     const existing = cart.find(item => item.product === product && item.size === size);
     if (existing) existing.qty += 1;
     else cart.push({ product, size, qty: 1 });
+}
+
+function addFitToCart(event) {
+    event.preventDefault();
+    slots.forEach(slot => addToCart(slot.product, slot.product.sizes ? slot.size : ""));
     saveCart();
-    showNotification(`${product.name}${size ? `, size ${size},` : ""} added to cart`);
+    byId("cart-drawer").showModal();
 }
 
 function changeQty(item, change) {
@@ -391,16 +387,14 @@ function changeQty(item, change) {
 
 function createCartItem(item) {
     const { product, size, qty } = item;
+    const name = size ? `${product.name}, size ${size}` : product.name;
     const row = element("div", "cart-item");
-    const image = element("img");
-    image.src = product.img;
-    image.alt = "";
+    const picture = element("div", "cart-picture");
+    picture.append(productImage(product));
 
-    const details = element("div");
-    details.append(element("h3", "", product.name));
-    if (size) details.append(element("p", "", `Size ${size}`));
+    const details = element("div", "cart-details");
+    details.append(element("h3", "", product.name), element("p", "", size ? `Size ${size}` : "One size"));
 
-    const name = `${product.name}${size ? ` size ${size}` : ""}`;
     const less = button("", "−", () => changeQty(item, -1));
     less.setAttribute("aria-label", `Remove one ${name}`);
     const more = button("", "+", () => changeQty(item, 1));
@@ -408,22 +402,20 @@ function createCartItem(item) {
     const stepper = element("div", "stepper");
     stepper.append(less, element("span", "", qty), more);
 
-    const remove = button("text-button", "Remove", () => changeQty(item, -item.qty));
+    const remove = button("link-button", "Remove", () => changeQty(item, -item.qty));
     remove.setAttribute("aria-label", `Remove ${name}`);
 
     const controls = element("div", "cart-controls");
     controls.append(stepper, remove);
-    row.append(image, details, element("p", "price", money(product.price * qty)), controls);
+    row.append(picture, details, element("p", "cart-price", money(product.price * qty)), controls);
     return row;
 }
 
-function renderCart() {
+function drawCart() {
     const count = cart.reduce((sum, item) => sum + item.qty, 0);
-    const total = cart.reduce((sum, item) => sum + item.qty * item.product.price, 0);
-
     byId("cart-count").textContent = count;
     byId("cart-button").setAttribute("aria-label", `Cart, ${count} ${count === 1 ? "item" : "items"}`);
-    byId("cart-total").textContent = total.toFixed(2);
+    byId("cart-total").textContent = cart.reduce((sum, item) => sum + item.qty * item.product.price, 0).toFixed(2);
     byId("cart-summary").hidden = count === 0;
 
     if (count > 0) {
@@ -434,7 +426,10 @@ function renderCart() {
     const empty = element("div", "empty-state");
     empty.append(
         element("p", "", "Your cart is empty."),
-        button("btn", "Browse products", () => byId("cart-drawer").close())
+        button("btn", "Build a fit", () => {
+            byId("cart-drawer").close();
+            showCategory("all");
+        })
     );
     byId("cart-items").replaceChildren(empty);
 }
@@ -442,36 +437,42 @@ function renderCart() {
 function emptyCart(message) {
     cart = [];
     saveCart();
+    byId("cart-drawer").close();
     showNotification(message);
 }
 
 // ---------- Start ----------
 
-const categoryNav = byId("category-nav");
-categoryNav.append(
-    ...[{ title: "all", menu: "All" }, ...productData.filter(section => section.menu)].map(section => {
-        const item = button("", section.menu, () => selectCategory(section.title));
-        item.dataset.category = section.title;
-        return item;
-    })
-);
+byId("category-nav").append(...catalog.map(category => {
+    const item = button("", category.title, () => showCategory(category.id));
+    item.dataset.category = category.id;
+    return item;
+}));
 
-document.querySelector(".logo").addEventListener("click", () => selectCategory("all"));
+byId("new-release").append(...[puffer, ...allProducts.filter(p => p.isNew && p !== puffer)].map(createCard));
+
+byId("category-tiles").append(...[
+    ["shoes", "shoes-2"], ["shirt", "shirt-5"], ["pants", "pants-4"],
+    ["cap", "cap-8"], ["jacket", "jacket-2"], ["accessory", "accessory-7"]
+].map(([id, picture]) => createTile(catalog.find(c => c.id === id), picture)));
+
+byId("shoe-row").append(...inCategory("shoes").map(createCard));
+byId("shoes-back").addEventListener("click", () => byId("shoe-row").scrollBy({ left: -420, behavior: "smooth" }));
+byId("shoes-next").addEventListener("click", () => byId("shoe-row").scrollBy({ left: 420, behavior: "smooth" }));
+
+document.querySelector(".logo").addEventListener("click", () => showCategory("all"));
 byId("login-form").addEventListener("submit", login);
+byId("guest-button").addEventListener("click", enterStore);
 document.querySelectorAll("[data-logout]").forEach(item => item.addEventListener("click", logout));
 byId("nav-search").addEventListener("input", search);
-byId("shop-button").addEventListener("click", () => byId("shop").scrollIntoView());
-byId("sort-products").addEventListener("change", event => {
-    currentSort = event.target.value;
-    render();
-});
+byId("sort-products").addEventListener("change", drawPage);
+byId("shuffle-button").addEventListener("click", shuffleFit);
+byId("fit-form").addEventListener("submit", addFitToCart);
 byId("modal-form").addEventListener("submit", submitModal);
+byId("try-button").addEventListener("click", () => tryInFit(modalProduct, chosenSize()));
 byId("cart-button").addEventListener("click", () => byId("cart-drawer").showModal());
 byId("clear-button").addEventListener("click", () => emptyCart("Cart cleared"));
-byId("checkout-button").addEventListener("click", () => {
-    byId("cart-drawer").close();
-    emptyCart("Demo order placed. No payment was made.");
-});
+byId("checkout-button").addEventListener("click", () => emptyCart("Demo order placed. No payment was made."));
 
 document.querySelectorAll("dialog").forEach(dialog => {
     dialog.querySelector("[data-close]").addEventListener("click", () => dialog.close());
@@ -481,6 +482,7 @@ document.querySelectorAll("dialog").forEach(dialog => {
     });
 });
 
-render();
-renderCart();
-setAuthenticatedView(readStorage(AUTH_STORAGE_KEY) === "true");
+drawFit();
+drawPage();
+drawCart();
+setStoreOpen(storage.read("isLoggedIn") === true);
